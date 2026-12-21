@@ -1,6 +1,6 @@
 import {bridgeCursor} from './cursor.mjs';
 const canvas=document.querySelector('#lab'),notice=document.querySelector('#notice'),message=document.querySelector('#message');
-const source=new URL('./assets/MotionLab.riv',import.meta.url);
+const source=new URL('./assets/MotionLab.riv?v=34',import.meta.url);
 const cdn='https://cdn.jsdelivr.net/npm/@rive-app/webgl2@2.50.0';
 let scene,reset=()=>{},resize;
 function fail(s){reset();resize?.disconnect();canvas.style.cursor='';canvas.hidden=true;notice.hidden=false;message.textContent=s;}
