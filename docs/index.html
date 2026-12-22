@@ -6,6 +6,55 @@
 <meta name="referrer" content="no-referrer"><title>Dot Motion Lab</title>
 <style>
 [hidden]{display:none!important}html,body,main{height:100%;margin:0}body{background:#f7f4eb;color:#332c28;font:16px/1.5 system-ui,sans-serif}main{position:relative;display:grid;grid-template: minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden}canvas{display:block;position:absolute;inset:0;width:100%;height:100%;outline-offset:-4px}section{box-sizing:border-box;max-width:min(34rem,calc(100% - 2rem));padding:1.5rem 2rem;border:1px solid #ded9ca;border-radius:1rem;background:#fffdf7}h1{font-size:1.25rem;margin:0 0 .3rem}p{margin:0}
+#dot-count{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;pointer-events:none;user-select:none;color:#332c28;opacity:.54;font:500 12px/1 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 </style></head><body>
 <main><canvas id="lab" aria-label="Dot Motion Lab interactive avatar dashboard" tabindex="0" hidden></canvas><section id="notice" role="status"><h1>Dot Motion Lab</h1><p id="message">Loading Dot Motion Lab…</p></section></main><script type="module" src="./player.mjs?v=34"></script>
+<output id="dot-count" hidden aria-label="Approximate unique browser visits"></output>
+<script type="module">
+const display = document.getElementById('dot-count');
+const base = 'https://countapi.mileshilliard.com/api/v1';
+const key = 'dot-motion-lab-unique-browsers-7f93ec25';
+const marker = 'dot-motion-lab:counted:v1';
+let started = false;
+async function countBrowser() {
+  let action = 'get';
+  try {
+    if (!localStorage.getItem(marker)) {
+      // Mark before the request: an uncertain network result must not double-count.
+      localStorage.setItem(marker, '1');
+      action = 'hit';
+    }
+  } catch { /* Storage blocked: only read the existing total. */ }
+  const response = await fetch(base + '/' + action + '/' + key, {
+    cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error('Counter unavailable');
+  const {value} = await response.json();
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid count');
+  display.hidden = false;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    display.textContent = String(value);
+    return;
+  }
+  const from = Math.max(0, value - 12), start = performance.now();
+  function animate(now) {
+    const p = Math.min(1, (now - start) / 420);
+    display.textContent = String(Math.round(from + (value - from) * (1 - Math.pow(1 - p, 3))));
+    if (p < 1) requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+function onVisible() {
+  if (started || document.visibilityState !== 'visible') return;
+  started = true;
+  document.removeEventListener('visibilitychange', onVisible);
+  const done = navigator.locks
+    ? navigator.locks.request(marker, countBrowser)
+    : countBrowser();
+  done.catch(() => { display.hidden = true; });
+}
+document.addEventListener('visibilitychange', onVisible);
+onVisible();
+</script>
 </body></html>
